@@ -142,6 +142,58 @@ public class OCRService {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
+    // scanReceiptBytes — multipart file upload entry point
+    // Accepts raw bytes, MIME type, and optional filename.
+    // ─────────────────────────────────────────────────────────────────────────
+    public Map<String, Object> scanReceiptBytes(byte[] imageBytes, String mimeType, String filename) {
+        String requestId = UUID.randomUUID().toString().substring(0, 8);
+
+        if (imageBytes == null || imageBytes.length == 0) {
+            log.warning("[OCR:" + requestId + "] Rejected: empty image file.");
+            return errorResponse("Image file is empty.", requestId);
+        }
+
+        if (!isGeminiConfigured()) {
+            log.severe("[OCR:" + requestId + "] Rejected: GEMINI_API_KEY is not configured.");
+            return errorResponse("Receipt extraction service is not configured. Please contact support.", requestId);
+        }
+
+        String resolvedMime = mimeType;
+        if (resolvedMime == null || resolvedMime.isBlank() || resolvedMime.equals("application/octet-stream")) {
+            resolvedMime = detectMimeFromFilename(filename);
+        }
+
+        String base64Data = Base64.getEncoder().encodeToString(imageBytes);
+        int imageSizeKb = imageBytes.length / 1024;
+
+        log.info(String.format("[OCR:%s] Processing multipart receipt '%s'. MIME=%s | Size≈%dKB | Model=%s",
+                requestId, filename != null ? filename : "file", resolvedMime, imageSizeKb, geminiModel));
+
+        long startMs = System.currentTimeMillis();
+
+        try {
+            Map<String, Object> result = callGeminiForReceipt(requestId, base64Data, resolvedMime);
+            long durationMs = System.currentTimeMillis() - startMs;
+            log.info(String.format("[OCR:%s] Extraction completed in %dms. Success=%s",
+                    requestId, durationMs, result.get("isSuccess")));
+            result.put("requestId", requestId);
+            return result;
+
+        } catch (GeminiApiException e) {
+            long durationMs = System.currentTimeMillis() - startMs;
+            log.warning(String.format("[OCR:%s] Gemini API error after %dms: %s",
+                    requestId, durationMs, e.getMessage()));
+            return errorResponse("Receipt extraction service is temporarily unavailable. Please try again.", requestId);
+
+        } catch (Exception e) {
+            long durationMs = System.currentTimeMillis() - startMs;
+            log.severe(String.format("[OCR:%s] Unexpected error after %dms: %s",
+                    requestId, durationMs, e.getClass().getSimpleName() + ": " + e.getMessage()));
+            return errorResponse("An unexpected error occurred during receipt processing.", requestId);
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
     // callGeminiForReceipt — builds and sends Gemini API request
     // Uses responseSchema for structured, predictable JSON output.
     // ─────────────────────────────────────────────────────────────────────────
@@ -345,6 +397,15 @@ public class OCRService {
         // Raw base64 without data URL prefix — assume JPEG
         if (!dataUrl.startsWith("data:")) return "image/jpeg";
         return null; // Unsupported format
+    }
+
+    private String detectMimeFromFilename(String filename) {
+        if (filename == null) return "image/jpeg";
+        String lower = filename.toLowerCase();
+        if (lower.endsWith(".png")) return "image/png";
+        if (lower.endsWith(".webp")) return "image/webp";
+        if (lower.endsWith(".gif")) return "image/gif";
+        return "image/jpeg";
     }
 
     /**

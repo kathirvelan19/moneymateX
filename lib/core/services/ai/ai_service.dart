@@ -29,7 +29,7 @@ class AIService implements AIProviderInterface {
         }
       }
     } catch (_) {
-      // Fallback to Gemini 2.5 Flash / K2i Intelligent AI Engine seamlessly
+      // Fallback to local intelligent K2i response engine if backend is unreachable
     }
 
     return await _geminiService.generateChatResponse(

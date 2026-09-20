@@ -20,7 +20,6 @@ class BackendOcrService {
   BackendOcrService(this._dioClient);
 
   /// Sends the receipt image to the Spring Boot backend for Gemini-powered extraction.
-  /// Falls back to client-side GeminiService if the backend is unreachable.
   Future<ReceiptData> parseReceiptViaBackend(String imageDataUrl) async {
     if (imageDataUrl.isEmpty) {
       return ReceiptData.error('No receipt image selected.');
@@ -33,8 +32,8 @@ class BackendOcrService {
         ApiEndpoints.ocrScan,
         data: {'imageDataUrl': imageDataUrl},
         options: Options(
-          sendTimeout: const Duration(seconds: 10),
-          receiveTimeout: const Duration(seconds: 30),
+          sendTimeout: const Duration(seconds: 45),
+          receiveTimeout: const Duration(seconds: 45),
         ),
       );
 

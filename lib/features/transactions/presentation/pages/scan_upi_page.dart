@@ -16,7 +16,7 @@ import '../../../ai/presentation/providers/ai_providers.dart';
 import '../../domain/entities/transaction_entity.dart';
 import '../providers/transactions_provider.dart';
 
-/// Multimodal UPI Screenshot Scanner Screen powered by Gemini 3.6 Flash AI
+/// Multimodal UPI Screenshot Scanner Screen powered by Spring Boot & Gemini AI
 class ScanUpiPage extends ConsumerStatefulWidget {
   const ScanUpiPage({super.key});
 
@@ -68,7 +68,7 @@ class _ScanUpiPageState extends ConsumerState<ScanUpiPage> {
         _errorMessage = null;
       });
 
-      // Call Gemini 2.5 Flash parseUpiScreenshot via GeminiService
+      // Process UPI screenshot via Spring Boot backend
       final geminiService = ref.read(geminiServiceProvider);
       final upi = await geminiService.parseUpiScreenshot(dataUrl);
 

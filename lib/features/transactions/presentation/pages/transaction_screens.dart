@@ -1127,7 +1127,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                   title: const Text('Receipt Scanning Guide'),
                   content: const Text(
                     '• Tap Take Photo or Choose File to upload a real receipt.\n'
-                    '• Tesseract.js runs Web OCR directly in your browser.\n'
+                    '• Spring Boot AI backend extracts details securely using Gemini.\n'
                     '• Extracted fields (Merchant, Amount, Date) will be loaded onto the Review screen.\n'
                     '• Every field remains 100% editable by you.',
                   ),

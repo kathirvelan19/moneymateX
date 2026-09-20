@@ -31,24 +31,6 @@
 
   <title>MoneyMateX</title>
   <link rel="manifest" href="manifest.json">
-  <!-- Tesseract.js Web OCR Engine -->
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-  <script>
-    window.addEventListener('request_ocr', function(e) {
-      var imageDataUrl = e.detail;
-      if (typeof Tesseract !== 'undefined') {
-        Tesseract.recognize(imageDataUrl, 'eng').then(function(result) {
-          var text = result && result.data ? result.data.text : '';
-          window.dispatchEvent(new CustomEvent('ocr_response', { detail: text }));
-        }).catch(function(err) {
-          console.error('Web OCR Error:', err);
-          window.dispatchEvent(new CustomEvent('ocr_response', { detail: '' }));
-        });
-      } else {
-        window.dispatchEvent(new CustomEvent('ocr_response', { detail: '' }));
-      }
-    });
-  </script>
 </head>
 <body>
   <!--

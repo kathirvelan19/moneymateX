@@ -4,7 +4,6 @@ import com.monematex.backend.service.OCRService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
@@ -12,7 +11,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/v1")
 @CrossOrigin(origins = "*")
 public class HealthController {
 
@@ -22,7 +20,7 @@ public class HealthController {
         this.ocrService = ocrService;
     }
 
-    @GetMapping("/health")
+    @GetMapping({"/api/v1/health", "/health", "/"})
     public ResponseEntity<Map<String, Object>> healthCheck() {
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("status", "UP");

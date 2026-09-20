@@ -19,7 +19,7 @@ services:
         fromDatabase:
           name: monematex-postgres
           property: password
-      - key: AI_API_KEY
+      - key: GEMINI_API_KEY
         sync: false
       - key: JWT_SECRET
         generateValue: true

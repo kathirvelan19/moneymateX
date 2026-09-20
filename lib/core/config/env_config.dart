@@ -1,83 +1,49 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 /// Centralized Environment Configuration Manager
 ///
 /// Security contract:
 ///  - GEMINI_API_KEY is NEVER embedded in Flutter Web or Dart source.
-///  - Gemini API calls are made exclusively by the Spring Boot backend.
+///  - Gemini API calls are made exclusively by the Spring Boot backend on Render.
 ///  - The Flutter app only needs API_BASE_URL to reach the backend.
-///  - User-configurable keys (for direct Gemini AI chat features) are stored
-///    in SharedPreferences and never committed to Git.
+///  - No client-side .env file is required in production (Vercel uses --dart-define).
 abstract class EnvConfig {
-  static const String _prefsKey = 'custom_gemini_api_key';
-  static String _userCustomKey = '';
-
-  /// Load environment variables from .env file and SharedPreferences gracefully.
-  static Future<void> init() async {
-    try {
-      await dotenv.load(fileName: '.env');
-      debugPrint('[EnvConfig] Loaded .env asset successfully.');
-    } catch (e) {
-      debugPrint('[EnvConfig] Could not load .env asset: $e');
+  /// Base URL for the Spring Boot backend API.
+  /// Priority:
+  ///  1. Compile-time --dart-define=API_BASE_URL=...
+  ///  2. .env file (local development only)
+  ///  3. Default production Render backend URL
+  static String get apiBaseUrl {
+    const fromEnv = String.fromEnvironment('API_BASE_URL');
+    if (fromEnv.isNotEmpty) {
+      return fromEnv;
     }
-
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      _userCustomKey = prefs.getString(_prefsKey)?.trim() ?? '';
-    } catch (e) {
-      debugPrint('[EnvConfig] Could not read SharedPreferences: $e');
-    }
-  }
-
-  /// Save user-provided Gemini API key to SharedPreferences.
-  /// Used only for in-app AI chat/insights features that call Gemini client-side.
-  /// Receipt scanning always goes through the Spring Boot backend — never uses this key.
-  static Future<void> saveGeminiApiKey(String newKey) async {
-    _userCustomKey = newKey.trim();
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_prefsKey, _userCustomKey);
-    } catch (e) {
-      debugPrint('[EnvConfig] Could not save API key to SharedPreferences: $e');
-    }
-  }
-
-  /// Whether the user has configured an in-app Gemini API key.
-  static bool get isGeminiApiKeyConfigured => geminiApiKey.isNotEmpty;
-
-  /// Returns true when a non-placeholder in-app Gemini key is present.
-  static bool get hasValidCustomGeminiApiKey => geminiApiKey.isNotEmpty;
-
-  /// Returns the in-app Gemini API key for client-side AI features (chat/insights).
-  ///
-  /// Priority order:
-  ///  1. User-saved key (SharedPreferences)
-  ///  2. .env file key (local dev only, NOT for production)
-  ///
-  /// IMPORTANT: This key is used only for AI chat/spending insights.
-  /// Receipt OCR scanning routes through the Spring Boot backend — no key needed here.
-  static String get geminiApiKey {
-    // 1. User-saved key (highest priority)
-    if (_userCustomKey.isNotEmpty) {
-      return _userCustomKey;
-    }
-
-    // 2. .env file (local development only — never deployed to Vercel)
     try {
       if (dotenv.isInitialized) {
-        final key = dotenv.env['GEMINI_API_KEY'];
-        if (key != null &&
-            key.trim().isNotEmpty &&
-            !key.contains('your_gemini_api_key_here') &&
-            !key.contains('your_key_here')) {
-          return key.trim();
+        final dotenvUrl = dotenv.env['API_BASE_URL'];
+        if (dotenvUrl != null && dotenvUrl.trim().isNotEmpty) {
+          return dotenvUrl.trim();
         }
       }
     } catch (_) {}
+    return 'https://moneymatex-backend.onrender.com/api/v1';
+  }
 
-    // No key available — return empty. Features that need the key will prompt the user.
-    return '';
+  /// Initialize environment configuration gracefully.
+  /// Silently handles missing .env in production web builds.
+  static Future<void> init() async {
+    try {
+      await dotenv.load(fileName: '.env');
+      if (kDebugMode) {
+        debugPrint('[EnvConfig] Loaded local .env asset.');
+      }
+    } catch (_) {
+      // In production Flutter Web (Vercel), .env is intentionally not bundled.
+      // Configuration is provided via --dart-define (e.g. API_BASE_URL).
+      if (kDebugMode) {
+        debugPrint('[EnvConfig] Production mode: using build-time environment defines.');
+      }
+    }
   }
 }
